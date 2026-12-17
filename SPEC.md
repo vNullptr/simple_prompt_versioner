@@ -35,7 +35,7 @@ Everything is standard Microsoft tooling, with the local LLM left for extra E2. 
 | Database | PostgreSQL 16 in Docker | Real SGBD, one `docker run` to start. SQL Server LocalDB works too: only the EF provider line changes |
 | ORM | EF Core + Npgsql provider, code-first migrations | Schema lives in C#, migrations are versioned in Git |
 | Desktop UI | WPF (XAML) | The .NET GUI technology from the course: data binding, styles, events |
-| UI theme | WPF-UI (NuGet `WPF-UI`) | Windows 11 Fluent look (rounded cards, Mica background, dark mode) with almost no extra code |
+| UI theme | WPF-UI (NuGet `WPF-UI`) | Windows 11 Fluent look (rounded cards, Mica background) with almost no extra code |
 | MVVM | CommunityToolkit.Mvvm | `[ObservableProperty]` and `[RelayCommand]` remove the boilerplate, so ViewModels stay short and readable |
 | API calls | `HttpClient` + `System.Net.Http.Json` | `GetFromJsonAsync` / `PostAsJsonAsync`, no extra library |
 | Shared code | A `PromptVault.Shared` class library | DTOs and `TemplateRenderer` are written once and used by both the API and the desktop app |
@@ -150,7 +150,7 @@ One main window with three columns, plus two small dialogs. It follows MVVM: XAM
 
 | Area | What it shows |
 | --- | --- |
-| Left sidebar | Search box, tag list with prompt counts, light/dark toggle |
+| Left sidebar | Search box, tag list with prompt counts, New prompt button |
 | Middle column | Prompt cards: title, name, tags, “updated 2 h ago”. Archived prompts are hidden |
 | Right column, Edit tab | Title, description, tags, template (monospace), detected variables as chips, one input per variable, live preview of the final text, change note, Save |
 | Right column, History tab | Versions newest first (number, date, change note), Open and Restore buttons |
@@ -174,7 +174,6 @@ The rule: **commands for actions that change data, code-behind events only for p
 | Double-clicking a version | `MouseDoubleClick` opens the Version window | MainWindow.xaml.cs |
 | Window opening | `Loaded` event runs the first `LoadAsync` | MainWindow.xaml.cs |
 | Archive or Restore | A Yes/No confirmation before the call | ViewModels |
-| Theme toggle | `Click` applies the light or dark theme | MainWindow.xaml.cs |
 
 ### WPF concepts this covers
 
@@ -337,7 +336,7 @@ Read SPEC.md fully. Build src/PromptVault.Desktop as described in "Desktop app
 
 WPF project targeting net8.0-windows, referencing PromptVault.Shared. NuGet:
 WPF-UI and CommunityToolkit.Mvvm only. Use a FluentWindow with the Mica
-background and a light/dark toggle.
+background and the light theme.
 
 PromptApiClient wraps HttpClient with base address http://localhost:5080 and
 uses GetFromJsonAsync / PostAsJsonAsync / PutAsJsonAsync with the Shared DTOs.
@@ -346,7 +345,7 @@ snackbar instead of crashing.
 
 Implement every row of "Screens" and every row of "Interactions to showcase",
 using commands for data actions and code-behind only for drag & drop,
-double-click, Loaded and the theme toggle. Put shared styles in App.xaml.
+double-click and Loaded. Put shared styles in App.xaml.
 Add the solution reference and tell me how to start both projects.
 ```
 
@@ -374,11 +373,10 @@ A 5-minute demo that shows every must-have feature in order, then the questions 
 2. Select `summarize`: tags, detected variables, template.
 3. Type values in the variable inputs: the preview updates live. Add a new `{{tone}}` in the template: a new input appears.
 4. Drag a tag from the sidebar onto a card: the tag is added.
-5. Press Ctrl+S with a change note: “Saved as v2”. Open the History tab, double-click v1.
-6. Restore v1: confirm, it becomes v3. Explain why history is append-only.
+5. Press Ctrl+S with a change note: “Saved as v3”. Open the History tab, double-click v1.
+6. Restore v1: confirm, it becomes v4. Explain why history is append-only.
 7. Stop the API and click something: the snackbar says it can’t reach the API, the app doesn’t crash.
-8. Show Swagger and the tables, including PromptTag, in pgAdmin or DBeaver.
-9. Toggle dark mode to finish.
+8. Show Swagger and the tables, including PromptTag, in pgAdmin or DBeaver, to finish.
 
 ### Questions to prepare
 
