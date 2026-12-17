@@ -4,12 +4,474 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="PromptVault"
-    Width="1280"
-    Height="800"
+    Width="1320"
+    Height="840"
+    MinWidth="1000"
+    MinHeight="600"
     ExtendsContentIntoTitleBar="True"
+    Loaded="OnLoaded"
     WindowBackdropType="Mica"
     WindowStartupLocation="CenterScreen">
+    <Window.InputBindings>
+        <KeyBinding
+            Key="S"
+            Command="{Binding Editor.SaveCommand}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="N"
+            Command="{Binding NewPromptCommand}"
+            Modifiers="Control" />
+    </Window.InputBindings>
+
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
         <ui:TitleBar Title="PromptVault" />
+
+        <Grid Grid.Row="1" Margin="12,0,12,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="240" />
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                <StackPanel DockPanel.Dock="Bottom">
+                    <ui:Button
+                        HorizontalAlignment="Stretch"
+                        Appearance="Primary"
+                        Command="{Binding NewPromptCommand}"
+                        Content="New prompt"
+                        Icon="{ui:SymbolIcon Add24}"
+                        ToolTip="Ctrl+N" />
+                    <ui:ToggleSwitch
+                        x:Name="ThemeToggle"
+                        Margin="0,16,0,4"
+                        Click="OnThemeToggleClick"
+                        Content="Dark mode" />
+                </StackPanel>
+
+                <ui:TextBox
+                    DockPanel.Dock="Top"
+                    Icon="{ui:SymbolIcon Search24}"
+                    PlaceholderText="Search prompts"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <Grid Margin="0,20,0,0" DockPanel.Dock="Top">
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="TAGS" />
+                    <TextBlock
+                        HorizontalAlignment="Right"
+                        Style="{StaticResource SecondaryText}"
+                        Text="drag onto a card" />
+                </Grid>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Tags}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ui:Button
+                                    Margin="0,0,0,4"
+                                    Padding="10,6"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.SelectTagCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    Cursor="Hand"
+                                    PreviewMouseLeftButtonDown="OnTagMouseDown"
+                                    PreviewMouseMove="OnTagMouseMove">
+                                    <Grid>
+                                        <TextBlock Text="{Binding Name, StringFormat='# {0}'}" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource SecondaryText}"
+                                            Text="{Binding PromptCount}" />
+                                    </Grid>
+                                </ui:Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <DockPanel Grid.Column="1" Margin="0,0,12,0">
+                <Grid Margin="4,4,4,8" DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="SemiBold"
+                            Text="Prompts" />
+                        <TextBlock
+                            Margin="8,0,0,2"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource SecondaryText}"
+                            Text="{Binding Prompts.Count}" />
+                    </StackPanel>
+                    <ui:ProgressRing
+                        Width="20"
+                        Height="20"
+                        HorizontalAlignment="Right"
+                        IsIndeterminate="True"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+
+                <Border
+                    HorizontalAlignment="Left"
+                    DockPanel.Dock="Top"
+                    Style="{StaticResource AccentChip}"
+                    Visibility="{Binding HasTagFilter, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                            Text="{Binding SelectedTag, StringFormat='Tag: {0}'}" />
+                        <ui:Button
+                            Margin="6,0,0,0"
+                            Padding="4,0"
+                            Appearance="Transparent"
+                            Command="{Binding ClearTagFilterCommand}"
+                            Content="✕"
+                            Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                            ToolTip="Clear filter" />
+                    </StackPanel>
+                </Border>
+
+                <ListBox
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ItemsSource="{Binding Prompts}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    SelectedItem="{Binding SelectedPrompt}">
+                    <ListBox.ItemContainerStyle>
+                        <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+                            <Setter Property="AllowDrop" Value="True" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0,0,0,8" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <EventSetter Event="Drop" Handler="OnCardDrop" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Padding="14,12"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                                <StackPanel>
+                                    <TextBlock
+                                        FontSize="15"
+                                        FontWeight="SemiBold"
+                                        Text="{Binding Title}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Margin="0,2,0,8"
+                                        FontFamily="Cascadia Mono, Consolas"
+                                        Style="{StaticResource SecondaryText}"
+                                        Text="{Binding Name}" />
+                                    <ItemsControl ItemsSource="{Binding Tags}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Chip}">
+                                                    <TextBlock FontSize="12" Text="{Binding}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Grid Margin="0,2,0,0">
+                                        <TextBlock Style="{StaticResource SecondaryText}" Text="{Binding UpdatedAt, Converter={StaticResource RelativeTime}}" />
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            Style="{StaticResource SecondaryText}"
+                                            Text="{Binding LatestVersion, StringFormat='v{0}'}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <Border
+                Grid.Column="2"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+                <Grid x:Name="EditorPanel" DataContext="{Binding Editor}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource SecondaryText}"
+                        Text="Select a prompt, or press Ctrl+N to create one"
+                        Visibility="{Binding HasPrompt, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                    <DockPanel Visibility="{Binding HasPrompt, Converter={StaticResource BoolToVisibility}}">
+                        <Grid Margin="20,16,20,0" DockPanel.Dock="Top">
+                            <StackPanel>
+                                <TextBlock
+                                    FontSize="20"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding Title}" />
+                                <TextBlock
+                                    FontFamily="Cascadia Mono, Consolas"
+                                    Style="{StaticResource SecondaryText}"
+                                    Text="{Binding Name}" />
+                            </StackPanel>
+                            <ui:ProgressRing
+                                Width="20"
+                                Height="20"
+                                HorizontalAlignment="Right"
+                                IsIndeterminate="True"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+
+                        <TabControl Margin="12,8,12,12">
+                            <TabItem Header="Edit">
+                                <DockPanel>
+                                    <StackPanel
+                                        Margin="8,12,8,0"
+                                        DockPanel.Dock="Bottom"
+                                        Orientation="Horizontal">
+                                        <ui:TextBox
+                                            Width="320"
+                                            PlaceholderText="Change note (optional)"
+                                            Text="{Binding ChangeNote, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button
+                                            Margin="8,0,0,0"
+                                            Appearance="Primary"
+                                            Command="{Binding SaveCommand}"
+                                            Content="Save"
+                                            Icon="{ui:SymbolIcon Save24}"
+                                            ToolTip="Ctrl+S" />
+                                        <ui:Button
+                                            Margin="8,0,0,0"
+                                            Command="{Binding ArchiveCommand}"
+                                            Content="Archive"
+                                            Icon="{ui:SymbolIcon Archive24}" />
+                                    </StackPanel>
+
+                                    <ScrollViewer Padding="8,0" VerticalScrollBarVisibility="Auto">
+                                        <StackPanel Margin="0,0,8,0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="16" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Title" />
+                                                    <ui:TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Description" />
+                                                    <ui:TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Tags" />
+                                            <WrapPanel>
+                                                <ItemsControl ItemsSource="{Binding Tags}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Style="{StaticResource Chip}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock VerticalAlignment="Center" Text="{Binding}" />
+                                                                    <ui:Button
+                                                                        Margin="4,0,-6,0"
+                                                                        Padding="4,0"
+                                                                        Appearance="Transparent"
+                                                                        Command="{Binding DataContext.RemoveTagCommand, ElementName=EditorPanel}"
+                                                                        CommandParameter="{Binding}"
+                                                                        Content="✕"
+                                                                        FontSize="10"
+                                                                        ToolTip="Remove tag" />
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <ui:TextBox
+                                                    Width="160"
+                                                    Margin="0,0,0,6"
+                                                    PlaceholderText="Add tag + Enter"
+                                                    Text="{Binding NewTag, UpdateSourceTrigger=PropertyChanged}">
+                                                    <ui:TextBox.InputBindings>
+                                                        <KeyBinding Key="Enter" Command="{Binding AddTagCommand}" />
+                                                    </ui:TextBox.InputBindings>
+                                                </ui:TextBox>
+                                            </WrapPanel>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="16" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="Model" />
+                                                    <ui:TextBox Text="{Binding Model, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Style="{StaticResource FieldLabel}" Text="{Binding Temperature, StringFormat='Temperature  {0:0.0}'}" />
+                                                    <Slider
+                                                        Margin="0,6,0,0"
+                                                        IsSnapToTickEnabled="True"
+                                                        Maximum="2"
+                                                        Minimum="0"
+                                                        TickFrequency="0.1"
+                                                        Value="{Binding Temperature}" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="System prompt" />
+                                            <TextBox
+                                                MinHeight="56"
+                                                Style="{StaticResource TemplateBox}"
+                                                Text="{Binding SystemPrompt, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Template" />
+                                            <TextBox
+                                                MinHeight="140"
+                                                Style="{StaticResource TemplateBox}"
+                                                Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Variables" />
+                                            <ItemsControl ItemsSource="{Binding Variables}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,6,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="140" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border
+                                                                Margin="0,0,12,0"
+                                                                HorizontalAlignment="Left"
+                                                                VerticalAlignment="Center"
+                                                                Style="{StaticResource AccentChip}">
+                                                                <TextBlock
+                                                                    FontFamily="Cascadia Mono, Consolas"
+                                                                    Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}"
+                                                                    Text="{Binding Name}" />
+                                                            </Border>
+                                                            <ui:TextBox
+                                                                Grid.Column="1"
+                                                                PlaceholderText="value"
+                                                                Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <TextBlock Style="{StaticResource FieldLabel}" Text="Preview" />
+                                            <TextBox
+                                                MinHeight="100"
+                                                Margin="0,0,0,8"
+                                                IsReadOnly="True"
+                                                Style="{StaticResource TemplateBox}"
+                                                Text="{Binding Preview, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </TabItem>
+
+                            <TabItem Header="History">
+                                <DockPanel Margin="8,12,8,0">
+                                    <TextBlock
+                                        Margin="0,0,0,8"
+                                        DockPanel.Dock="Top"
+                                        Style="{StaticResource SecondaryText}"
+                                        Text="Double-click a version to open it. Restoring creates a new version, history is never rewritten." />
+                                    <ListView
+                                        ItemsSource="{Binding Versions}"
+                                        MouseDoubleClick="OnVersionDoubleClick"
+                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="4,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="56" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="16"
+                                                        FontWeight="SemiBold"
+                                                        Text="{Binding VersionNumber, StringFormat='v{0}'}" />
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding ChangeNote, TargetNullValue=(no change note)}" />
+                                                        <TextBlock Style="{StaticResource SecondaryText}" Text="{Binding CreatedAt, Converter={StaticResource RelativeTime}}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                        <ui:Button
+                                                            Command="{Binding DataContext.OpenVersionCommand, ElementName=EditorPanel}"
+                                                            CommandParameter="{Binding}"
+                                                            Content="Open" />
+                                                        <ui:Button
+                                                            Margin="8,0,0,0"
+                                                            Command="{Binding DataContext.RestoreCommand, ElementName=EditorPanel}"
+                                                            CommandParameter="{Binding}"
+                                                            Content="Restore" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </DockPanel>
+                            </TabItem>
+                        </TabControl>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border
+            Grid.Row="1"
+            MinWidth="320"
+            Margin="0,0,0,24"
+            Padding="16,10"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Bottom"
+            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Visibility="{Binding IsSnackbarOpen, Converter={StaticResource BoolToVisibility}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsSnackbarError}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Border.Effect>
+                <DropShadowEffect
+                    BlurRadius="16"
+                    Opacity="0.25"
+                    ShadowDepth="2" />
+            </Border.Effect>
+            <TextBlock
+                HorizontalAlignment="Center"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="{Binding SnackbarMessage}" />
+        </Border>
     </Grid>
 </ui:FluentWindow>

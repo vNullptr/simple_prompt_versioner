@@ -12,13 +12,13 @@ public partial class MainViewModel : ObservableObject
     private readonly DialogService _dialogs;
     private CancellationTokenSource? _searchDelay;
     private CancellationTokenSource? _snackbarDelay;
-    private bool _isRefreshingTags;
 
     [ObservableProperty]
     private string _searchText = "";
 
     [ObservableProperty]
-    private TagDto? _selectedTag;
+    [NotifyPropertyChangedFor(nameof(HasTagFilter))]
+    private string? _selectedTag;
 
     [ObservableProperty]
     private PromptCardViewModel? _selectedPrompt;
@@ -45,6 +45,8 @@ public partial class MainViewModel : ObservableObject
     public EditorViewModel Editor { get; }
     public ObservableCollection<PromptCardViewModel> Prompts { get; } = new();
     public ObservableCollection<TagDto> Tags { get; } = new();
+
+    public bool HasTagFilter => SelectedTag is not null;
 
     public async Task LoadAsync()
     {
@@ -100,12 +102,8 @@ public partial class MainViewModel : ObservableObject
         await RunAsync(LoadPromptsAsync);
     }
 
-    async partial void OnSelectedTagChanged(TagDto? value)
+    async partial void OnSelectedTagChanged(string? value)
     {
-        if (_isRefreshingTags)
-        {
-            return;
-        }
         await RunAsync(LoadPromptsAsync);
     }
 
@@ -115,6 +113,12 @@ public partial class MainViewModel : ObservableObject
         {
             await Editor.LoadAsync(value.Name);
         }
+    }
+
+    [RelayCommand]
+    private void SelectTag(TagDto tag)
+    {
+        SelectedTag = tag.Name;
     }
 
     [RelayCommand]
@@ -143,7 +147,7 @@ public partial class MainViewModel : ObservableObject
 
     private async Task LoadPromptsAsync()
     {
-        var page = await _api.GetPromptsAsync(SearchText, SelectedTag?.Name);
+        var page = await _api.GetPromptsAsync(SearchText, SelectedTag);
         var selectedName = Editor.Name;
         Prompts.Clear();
         foreach (var summary in page.Items)
@@ -155,16 +159,12 @@ public partial class MainViewModel : ObservableObject
 
     private async Task LoadTagsAsync()
     {
-        var selectedName = SelectedTag?.Name;
         var tags = await _api.GetTagsAsync();
-        _isRefreshingTags = true;
         Tags.Clear();
         foreach (var tag in tags)
         {
             Tags.Add(tag);
         }
-        SelectedTag = Tags.FirstOrDefault(t => t.Name == selectedName);
-        _isRefreshingTags = false;
     }
 
     private async Task RunAsync(Func<Task> action)

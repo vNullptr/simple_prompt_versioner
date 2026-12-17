@@ -1,5 +1,6 @@
 using System.Windows;
 using PromptVault.Desktop.Services;
+using PromptVault.Desktop.ViewModels;
 
 namespace PromptVault.Desktop;
 
@@ -9,7 +10,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var apiClient = new PromptApiClient();
-        var window = new MainWindow();
+        var viewModel = new MainViewModel(apiClient, new DialogService());
+        var window = new MainWindow(viewModel);
         window.Show();
     }
 }
