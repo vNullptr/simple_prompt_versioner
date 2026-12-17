@@ -30,7 +30,11 @@ public class AppDbContext : DbContext
         prompt.HasIndex(p => p.UpdatedAt);
         prompt.HasMany(p => p.Tags)
             .WithMany(t => t.Prompts)
-            .UsingEntity("PromptTag");
+            .UsingEntity<Dictionary<string, object>>(
+                "PromptTag",
+                right => right.HasOne<Tag>().WithMany().HasForeignKey("TagId"),
+                left => left.HasOne<Prompt>().WithMany().HasForeignKey("PromptId"),
+                join => join.HasKey("PromptId", "TagId"));
     }
 
     private static void ConfigurePromptVersion(ModelBuilder modelBuilder)
