@@ -47,11 +47,6 @@
                         Content="New prompt"
                         Icon="{ui:SymbolIcon Add24}"
                         ToolTip="Ctrl+N" />
-                    <ui:ToggleSwitch
-                        x:Name="ThemeToggle"
-                        Margin="0,16,0,4"
-                        Click="OnThemeToggleClick"
-                        Content="Dark mode" />
                 </StackPanel>
 
                 <ui:TextBox

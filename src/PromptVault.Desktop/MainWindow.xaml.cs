@@ -3,7 +3,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using PromptVault.Desktop.ViewModels;
 using PromptVault.Shared.Dtos;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace PromptVault.Desktop;
@@ -61,11 +60,5 @@ public partial class MainWindow : FluentWindow
         {
             _viewModel.Editor.OpenVersionCommand.Execute(version);
         }
-    }
-
-    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
-    {
-        var theme = ThemeToggle.IsChecked == true ? ApplicationTheme.Dark : ApplicationTheme.Light;
-        ApplicationThemeManager.Apply(theme, WindowBackdropType.Mica);
     }
 }
