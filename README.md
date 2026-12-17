@@ -1,18 +1,37 @@
 # PromptVault
 
-A prompt library: store prompts with `{{variables}}`, organize them with tags, and every edit creates a new version you can open and restore.
+A small desktop app for keeping your AI prompts in one place. Write prompts with `{{variables}}`, organize them with tags, preview the result, and never lose an old version: every edit is saved as a new one you can open or restore.
 
-WPF desktop app talking to an ASP.NET Core API over HTTP. See [SPEC.md](SPEC.md).
+Built as a demo project with a WPF desktop client and an ASP.NET Core API.
 
-## Projects
+## Features
 
-- `src/PromptVault.Shared`: DTOs and `TemplateRenderer`, used by both apps
-- `src/PromptVault.Api`: ASP.NET Core Web API, EF Core + PostgreSQL, Swagger
-- `src/PromptVault.Desktop`: WPF app (WPF-UI, CommunityToolkit.Mvvm)
+- Prompt templates with `{{variables}}` and a live preview
+- Version history with restore
+- Tags with drag and drop onto prompt cards
+- Search and tag filtering
+- REST API with Swagger docs
 
-## Run it
+## Tech stack
 
-Requires the .NET 8 SDK (or newer) and Docker.
+- .NET 8
+- ASP.NET Core Web API, EF Core, PostgreSQL
+- WPF with [WPF-UI](https://github.com/lepoco/wpfui) and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)
+
+## Project structure
+
+```
+src/
+  PromptVault.Shared    DTOs and template rendering, used by both apps
+  PromptVault.Api       Web API and database
+  PromptVault.Desktop   WPF client
+```
+
+## Getting started
+
+You need the .NET 8 SDK (or newer) and Docker.
+
+Start the database and the API:
 
 ```
 docker run -d --name pv-db -e POSTGRES_PASSWORD=dev -p 5432:5432 postgres:16
@@ -21,19 +40,21 @@ dotnet ef database update --project src/PromptVault.Api
 dotnet run --project src/PromptVault.Api
 ```
 
-The API listens on http://localhost:5080 and Swagger is at http://localhost:5080/swagger. On first start it seeds three prompts (`summarize`, `translate`, `extract-todos`).
+The API runs on http://localhost:5080 (Swagger at `/swagger`) and adds a few sample prompts on first start.
 
-Then, in a second terminal:
+Then start the desktop app in a second terminal:
 
 ```
 dotnet run --project src/PromptVault.Desktop
 ```
 
-If port 5432 is already taken by a local PostgreSQL, map the container to another port (`-p 5433:5432`) and set `ConnectionStrings__Default` to `Host=localhost;Port=5433;Database=promptvault;Username=postgres;Password=dev` before running the two `dotnet` commands for the API.
+If port 5432 is already in use, map the container to `5433:5432` and set `ConnectionStrings__Default` to `Host=localhost;Port=5433;Database=promptvault;Username=postgres;Password=dev` before running the API.
 
 ## Shortcuts
 
-- Ctrl+N: new prompt
-- Ctrl+S: save (details, and a new version when the template, system prompt, model or temperature changed)
-- Drag a tag from the sidebar onto a prompt card to add it
-- Double-click a version in History to open it
+| Key | Action |
+|---|---|
+| Ctrl+N | New prompt |
+| Ctrl+S | Save |
+| Double-click a version | Open it |
+| Drag a tag onto a card | Add the tag |
