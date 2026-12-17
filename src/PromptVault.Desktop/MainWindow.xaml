@@ -1,0 +1,15 @@
+<ui:FluentWindow
+    x:Class="PromptVault.Desktop.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="PromptVault"
+    Width="1280"
+    Height="800"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica"
+    WindowStartupLocation="CenterScreen">
+    <Grid>
+        <ui:TitleBar Title="PromptVault" />
+    </Grid>
+</ui:FluentWindow>
