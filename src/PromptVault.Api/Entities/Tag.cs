@@ -1,0 +1,8 @@
+namespace PromptVault.Api.Entities;
+
+public class Tag
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<Prompt> Prompts { get; set; } = new();
+}
