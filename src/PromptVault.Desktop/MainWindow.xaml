@@ -308,7 +308,7 @@
                                                                         Margin="4,0,-6,0"
                                                                         Padding="4,0"
                                                                         Appearance="Transparent"
-                                                                        Command="{Binding DataContext.RemoveTagCommand, ElementName=EditorPanel}"
+                                                                        Command="{Binding DataContext.RemoveTagCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                         CommandParameter="{Binding}"
                                                                         Content="✕"
                                                                         FontSize="10"
@@ -443,17 +443,12 @@
                                         ItemsSource="{Binding Versions}"
                                         MouseDoubleClick="OnVersionDoubleClick"
                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                        <ListView.ItemContainerStyle>
-                                            <Style TargetType="ListViewItem">
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                            </Style>
-                                        </ListView.ItemContainerStyle>
                                         <ListView.ItemTemplate>
                                             <DataTemplate>
                                                 <Grid Margin="4,6">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="56" />
-                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="320" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock
@@ -462,23 +457,23 @@
                                                         FontWeight="SemiBold"
                                                         Text="{Binding VersionNumber, StringFormat='v{0}'}" />
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding ChangeNote, TargetNullValue=(no change note)}" />
+                                                        <TextBlock Text="{Binding ChangeNote, TargetNullValue=(no change note)}" TextTrimming="CharacterEllipsis" />
                                                         <TextBlock Style="{StaticResource SecondaryText}" Text="{Binding CreatedAt, Converter={StaticResource RelativeTime}}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                         <ui:Button
                                                             CommandParameter="{Binding}"
-                                                            Command="{Binding DataContext.CompareCommand, ElementName=EditorPanel}"
+                                                            Command="{Binding DataContext.CompareCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                             Content="Diff"
                                                             ToolTip="Compare with the previous version" />
                                                         <ui:Button
                                                             Margin="8,0,0,0"
-                                                            Command="{Binding DataContext.OpenVersionCommand, ElementName=EditorPanel}"
+                                                            Command="{Binding DataContext.OpenVersionCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                             CommandParameter="{Binding}"
                                                             Content="Open" />
                                                         <ui:Button
                                                             Margin="8,0,0,0"
-                                                            Command="{Binding DataContext.RestoreCommand, ElementName=EditorPanel}"
+                                                            Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
                                                             CommandParameter="{Binding}"
                                                             Content="Restore" />
                                                     </StackPanel>
