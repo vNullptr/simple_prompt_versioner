@@ -78,4 +78,10 @@ public class PromptsController : ControllerBase
     {
         return await _service.PreviewAsync(name, dto);
     }
+
+    [HttpPost("{name}/run")]
+    public async Task<RunResultDto> Run(string name, RunRequestDto dto)
+    {
+        return await _service.RunAsync(name, dto);
+    }
 }

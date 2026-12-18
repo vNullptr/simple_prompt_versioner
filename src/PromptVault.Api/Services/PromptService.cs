@@ -1,4 +1,8 @@
+using System.Diagnostics;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
+using OllamaSharp;
+using OllamaSharp.Models;
 using PromptVault.Api.Data;
 using PromptVault.Api.Entities;
 using PromptVault.Api.Exceptions;
@@ -14,11 +18,13 @@ public class PromptService
 
     private readonly AppDbContext _db;
     private readonly TagService _tagService;
+    private readonly OllamaApiClient _ollama;
 
-    public PromptService(AppDbContext db, TagService tagService)
+    public PromptService(AppDbContext db, TagService tagService, OllamaApiClient ollama)
     {
         _db = db;
         _tagService = tagService;
+        _ollama = ollama;
     }
 
     public async Task<PagedResult<PromptSummaryDto>> ListAsync(string? search, string? tag, int page, int pageSize)
@@ -179,6 +185,47 @@ public class PromptService
             : await GetLatestVersionAsync(prompt.Id);
         var rendered = TemplateRenderer.Render(version.Template, dto.Variables);
         return new PreviewResultDto(rendered);
+    }
+
+    public async Task<RunResultDto> RunAsync(string name, RunRequestDto dto)
+    {
+        var prompt = await FindPromptAsync(name);
+        var version = dto.VersionNumber is int number
+            ? await FindVersionAsync(prompt, number)
+            : await GetLatestVersionAsync(prompt.Id);
+        var rendered = TemplateRenderer.Render(version.Template, dto.Variables);
+        var request = new GenerateRequest
+        {
+            Model = version.Model,
+            System = version.SystemPrompt,
+            Prompt = rendered,
+            Options = new RequestOptions { Temperature = (float)version.Temperature }
+        };
+
+        var stopwatch = Stopwatch.StartNew();
+        var output = new StringBuilder();
+        try
+        {
+            await EnsureModelInstalledAsync(version.Model);
+            await foreach (var chunk in _ollama.GenerateAsync(request))
+            {
+                output.Append(chunk?.Response);
+            }
+        }
+        catch (HttpRequestException)
+        {
+            throw new ModelUnavailableException($"Cannot reach Ollama at {_ollama.Uri}. Is it running?");
+        }
+        return new RunResultDto(version.VersionNumber, version.Model, rendered, output.ToString().Trim(), stopwatch.ElapsedMilliseconds);
+    }
+
+    private async Task EnsureModelInstalledAsync(string model)
+    {
+        var installed = await _ollama.ListLocalModelsAsync();
+        if (!installed.Any(m => m.Name == model || m.Name == $"{model}:latest"))
+        {
+            throw new ValidationException($"The model '{model}' is not installed in Ollama. Run 'ollama pull {model}' or pick another model.");
+        }
     }
 
     private async Task<VersionDto> AddVersionAsync(Prompt prompt, int versionNumber, PromptVersion version)

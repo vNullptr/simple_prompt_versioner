@@ -40,6 +40,7 @@ public class ExceptionHandler : IExceptionHandler
             NotFoundException => Problem(StatusCodes.Status404NotFound, "Not found", exception.Message),
             ConflictException => Problem(StatusCodes.Status409Conflict, "Conflict", exception.Message),
             ValidationException => Problem(StatusCodes.Status400BadRequest, "Invalid request", exception.Message),
+            ModelUnavailableException => Problem(StatusCodes.Status503ServiceUnavailable, "Model unavailable", exception.Message),
             MissingVariablesException missing => MissingVariablesProblem(missing),
             _ => Problem(StatusCodes.Status500InternalServerError, "Server error", "An unexpected error occurred.")
         };
