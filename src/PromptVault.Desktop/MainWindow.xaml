@@ -391,7 +391,7 @@
                                         Margin="0,0,0,8"
                                         DockPanel.Dock="Top"
                                         Style="{StaticResource SecondaryText}"
-                                        Text="Double-click a version to open it. Restoring creates a new version, history is never rewritten." />
+                                        Text="Double-click a version to open it. Diff shows what changed since the previous version. Restoring creates a new version, history is never rewritten." />
                                     <ListView
                                         ItemsSource="{Binding Versions}"
                                         MouseDoubleClick="OnVersionDoubleClick"
@@ -415,6 +415,12 @@
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                         <ui:Button
+                                                            CommandParameter="{Binding}"
+                                                            Command="{Binding DataContext.CompareCommand, ElementName=EditorPanel}"
+                                                            Content="Diff"
+                                                            ToolTip="Compare with the previous version" />
+                                                        <ui:Button
+                                                            Margin="8,0,0,0"
                                                             Command="{Binding DataContext.OpenVersionCommand, ElementName=EditorPanel}"
                                                             CommandParameter="{Binding}"
                                                             Content="Open" />

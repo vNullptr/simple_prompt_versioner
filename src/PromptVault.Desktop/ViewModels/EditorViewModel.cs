@@ -157,6 +157,23 @@ public partial class EditorViewModel : ObservableObject
         _dialogs.ShowVersion(Name, version);
     }
 
+    [RelayCommand(CanExecute = nameof(CanCompare))]
+    private void Compare(VersionDto version)
+    {
+        var previous = Versions
+            .Where(v => v.VersionNumber < version.VersionNumber)
+            .MaxBy(v => v.VersionNumber);
+        if (previous is not null)
+        {
+            _dialogs.ShowDiff(Name, previous, version);
+        }
+    }
+
+    private static bool CanCompare(VersionDto? version)
+    {
+        return version is { VersionNumber: > 1 };
+    }
+
     private async Task SaveChangesAsync()
     {
         var saved = new List<string>();

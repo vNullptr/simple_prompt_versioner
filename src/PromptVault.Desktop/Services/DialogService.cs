@@ -27,6 +27,12 @@ public class DialogService
         return dialog.ShowDialog() == true ? viewModel.ToDto() : null;
     }
 
+    public void ShowDiff(string promptName, VersionDto older, VersionDto newer)
+    {
+        var window = new DiffWindow(promptName, new VersionDiffViewModel(older, newer)) { Owner = Application.Current.MainWindow };
+        window.Show();
+    }
+
     public void ShowVersion(string promptName, VersionDto version)
     {
         var window = new VersionWindow(promptName, version) { Owner = Application.Current.MainWindow };

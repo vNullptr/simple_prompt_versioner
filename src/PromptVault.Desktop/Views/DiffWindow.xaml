@@ -1,0 +1,91 @@
+<ui:FluentWindow
+    x:Class="PromptVault.Desktop.Views.DiffWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:shared="clr-namespace:PromptVault.Shared;assembly=PromptVault.Shared"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Width="760"
+    Height="640"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica"
+    WindowStartupLocation="CenterOwner">
+    <ui:FluentWindow.Resources>
+        <DataTemplate x:Key="DiffLineTemplate">
+            <Border x:Name="Row" Padding="8,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        x:Name="Marker"
+                        FontFamily="Cascadia Mono, Consolas"
+                        FontWeight="Bold"
+                        Text=" " />
+                    <TextBlock
+                        Grid.Column="1"
+                        FontFamily="Cascadia Mono, Consolas"
+                        Text="{Binding Text}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static shared:DiffKind.Added}">
+                    <Setter TargetName="Row" Property="Background" Value="#DAFBE1" />
+                    <Setter TargetName="Marker" Property="Text" Value="+" />
+                    <Setter TargetName="Marker" Property="Foreground" Value="#1A7F37" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static shared:DiffKind.Removed}">
+                    <Setter TargetName="Row" Property="Background" Value="#FFEBE9" />
+                    <Setter TargetName="Marker" Property="Text" Value="-" />
+                    <Setter TargetName="Marker" Property="Foreground" Value="#CF222E" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <Style x:Key="DiffBox" TargetType="Border">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="Padding" Value="0,6" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar x:Name="TitleBar" />
+
+        <ScrollViewer Grid.Row="1" Padding="24,8,24,24" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="{Binding Heading}" />
+                <TextBlock Margin="0,4,0,0" Style="{StaticResource SecondaryText}" Text="{Binding ChangeNote}" />
+                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                    <TextBlock Foreground="#1A7F37" FontWeight="SemiBold" Text="{Binding AddedCount, StringFormat='+{0} added'}" />
+                    <TextBlock Margin="12,0,0,0" Foreground="#CF222E" FontWeight="SemiBold" Text="{Binding RemovedCount, StringFormat='-{0} removed'}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding HasSettingsChanges, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="Settings" />
+                    <ItemsControl ItemsSource="{Binding SettingsChanges}" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding HasSystemPromptChanges, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource FieldLabel}" Text="System prompt" />
+                    <Border Style="{StaticResource DiffBox}">
+                        <ItemsControl ItemTemplate="{StaticResource DiffLineTemplate}" ItemsSource="{Binding SystemPromptLines}" />
+                    </Border>
+                </StackPanel>
+
+                <TextBlock Style="{StaticResource FieldLabel}" Text="Template" />
+                <Border Style="{StaticResource DiffBox}">
+                    <ItemsControl ItemTemplate="{StaticResource DiffLineTemplate}" ItemsSource="{Binding TemplateLines}" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</ui:FluentWindow>
