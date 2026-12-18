@@ -380,6 +380,35 @@
                                                 IsReadOnly="True"
                                                 Style="{StaticResource TemplateBox}"
                                                 Text="{Binding Preview, Mode=OneWay}" />
+
+                                            <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                                <ui:Button
+                                                    Appearance="Secondary"
+                                                    Command="{Binding RunCommand}"
+                                                    Content="Run on model"
+                                                    Icon="{ui:SymbolIcon Play24}"
+                                                    ToolTip="Send the saved version to Ollama with these variable values" />
+                                                <ui:ProgressRing
+                                                    Width="18"
+                                                    Height="18"
+                                                    Margin="12,0,0,0"
+                                                    IsIndeterminate="True"
+                                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                                                <TextBlock
+                                                    Margin="12,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Style="{StaticResource SecondaryText}"
+                                                    Text="{Binding RunInfo}" />
+                                            </StackPanel>
+                                            <StackPanel Visibility="{Binding HasRunOutput, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{StaticResource FieldLabel}" Text="Model answer" />
+                                                <TextBox
+                                                    MinHeight="120"
+                                                    Margin="0,0,0,8"
+                                                    IsReadOnly="True"
+                                                    Style="{StaticResource TemplateBox}"
+                                                    Text="{Binding RunOutput, Mode=OneWay}" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </DockPanel>

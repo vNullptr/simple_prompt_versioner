@@ -6,7 +6,7 @@ namespace PromptVault.Desktop.Services;
 
 public class PromptApiClient
 {
-    private readonly HttpClient _http = new() { BaseAddress = new Uri("http://localhost:5080") };
+    private readonly HttpClient _http = new() { BaseAddress = new Uri("http://localhost:5080"), Timeout = TimeSpan.FromMinutes(5) };
 
     public Task<PagedResult<PromptSummaryDto>> GetPromptsAsync(string? search, string? tag)
     {
@@ -49,6 +49,11 @@ public class PromptApiClient
         return SendAsync<VersionDto>(() => _http.PostAsync($"api/prompts/{name}/versions/{versionNumber}/restore", null));
     }
 
+    public Task<RunResultDto> RunAsync(string name, RunRequestDto dto)
+    {
+        return SendAsync<RunResultDto>(() => _http.PostAsJsonAsync($"api/prompts/{name}/run", dto));
+    }
+
     public Task<List<TagDto>> GetTagsAsync()
     {
         return SendAsync<List<TagDto>>(() => _http.GetAsync("api/tags"));
@@ -71,6 +76,10 @@ public class PromptApiClient
         catch (HttpRequestException)
         {
             throw new ApiException("Cannot reach the API.");
+        }
+        catch (TaskCanceledException)
+        {
+            throw new ApiException("The request timed out.");
         }
 
         if (!response.IsSuccessStatusCode)

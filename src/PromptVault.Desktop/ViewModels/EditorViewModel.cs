@@ -51,6 +51,19 @@ public partial class EditorViewModel : ObservableObject
     [ObservableProperty]
     private string _preview = "";
 
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand))]
+    private bool _isRunning;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRunOutput))]
+    private string _runOutput = "";
+
+    [ObservableProperty]
+    private string _runInfo = "";
+
+    public bool HasRunOutput => RunOutput.Length > 0;
+
     public EditorViewModel(PromptApiClient api, DialogService dialogs, Action<string, bool> showMessage, Func<Task> onPromptChanged)
     {
         _api = api;
@@ -76,6 +89,7 @@ public partial class EditorViewModel : ObservableObject
         Tags.Clear();
         Versions.Clear();
         Template = "";
+        ClearRun();
     }
 
     public void AddTagLocally(string tag)
@@ -157,6 +171,49 @@ public partial class EditorViewModel : ObservableObject
         _dialogs.ShowVersion(Name, version);
     }
 
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task RunAsync()
+    {
+        if (_loaded is null)
+        {
+            return;
+        }
+        if (HasVersionChanged())
+        {
+            _showMessage("Save first (Ctrl+S): Run uses the saved version", true);
+            return;
+        }
+
+        IsRunning = true;
+        RunInfo = $"Running v{_loaded.LatestVersion.VersionNumber} on {_loaded.LatestVersion.Model}...";
+        try
+        {
+            var values = Variables.ToDictionary(v => v.Name, v => v.Value);
+            var name = Name;
+            var result = await _api.RunAsync(name, new RunRequestDto(values, null));
+            if (name != Name)
+            {
+                return;
+            }
+            RunOutput = result.Output;
+            RunInfo = $"v{result.VersionNumber} on {result.Model} in {result.DurationMs / 1000.0:0.0} s";
+        }
+        catch (ApiException ex)
+        {
+            RunInfo = "";
+            _showMessage(ex.Message, true);
+        }
+        finally
+        {
+            IsRunning = false;
+        }
+    }
+
+    private bool CanRun()
+    {
+        return !IsRunning;
+    }
+
     [RelayCommand(CanExecute = nameof(CanCompare))]
     private void Compare(VersionDto version)
     {
@@ -213,6 +270,10 @@ public partial class EditorViewModel : ObservableObject
 
     private void Apply(PromptDetailDto prompt)
     {
+        if (prompt.Name != _loaded?.Name)
+        {
+            ClearRun();
+        }
         _loaded = prompt;
         Name = prompt.Name;
         Title = prompt.Title;
@@ -283,6 +344,12 @@ public partial class EditorViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private void ClearRun()
+    {
+        RunOutput = "";
+        RunInfo = "";
     }
 
     private static string? NullIfEmpty(string? text)
