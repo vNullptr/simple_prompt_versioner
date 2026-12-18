@@ -8,6 +8,8 @@ Built as a demo project with a WPF desktop client and an ASP.NET Core API.
 
 - Prompt templates with `{{variables}}` and a live preview
 - Version history with restore
+- Diff between a version and the previous one
+- Run a prompt on a local model with [Ollama](https://ollama.com)
 - Tags with drag and drop onto prompt cards
 - Search and tag filtering
 - REST API with Swagger docs
@@ -16,6 +18,7 @@ Built as a demo project with a WPF desktop client and an ASP.NET Core API.
 
 - .NET 8
 - ASP.NET Core Web API, EF Core, PostgreSQL
+- Ollama with [OllamaSharp](https://github.com/awaescher/OllamaSharp)
 - WPF with [WPF-UI](https://github.com/lepoco/wpfui) and [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet)
 
 ## Project structure
@@ -41,6 +44,12 @@ dotnet run --project src/PromptVault.Api
 ```
 
 The API runs on http://localhost:5080 (Swagger at `/swagger`) and adds a few sample prompts on first start.
+
+To use Run, have Ollama running with the model set on the prompt (the samples use `mistral`):
+
+```
+ollama pull mistral
+```
 
 Then start the desktop app in a second terminal:
 
